@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@500&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            margin: 0; height: 100vh; display: flex; justify-content: center; align-items: center; 
+            background: #fdf5e6; font-family: 'Quicksand', sans-serif; overflow: hidden; color: #5d4037;
+            perspective: 1000px; /* Cần thiết cho hiệu ứng 3D */
+        }
+
+        #balloonCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; display: none; }
+
+        .scene { display: none; text-align: center; z-index: 10; flex-direction: column; align-items: center; width: 100%; }
+        #scene1 { display: flex; }
+
+        /* SCENE 1: CAKE */
+        .cake { font-size: 100px; cursor: pointer; position: relative; }
+        .flame { position: absolute; top: -25px; left: 50%; transform: translateX(-50%); font-size: 35px; animation: flicker 0.1s infinite; text-shadow: 0 0 10px #ff9800; }
+        @keyframes flicker { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.1); } }
+
+        /* SCENE 2: OPENING CARD 3D */
+        .card-3d {
+            width: 250px; height: 350px; position: relative;
+            transition: transform 1s; transform-style: preserve-3d; cursor: pointer;
+        }
+        .card-3d.open { transform: translateX(50%) rotateY(-160deg); } /* Mở thiệp */
+        
+        .card-face {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; border-radius: 10px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 2px solid #fff;
+        }
+        .card-front { background: #ff7675; color: white; z-index: 2; }
+        .card-inside { 
+            background: #fff; transform: rotateY(180deg); padding: 20px; 
+            text-align: center; left: 0; z-index: 1;
+        }
+        .btn-open-album {
+            margin-top: 20px; padding: 10px 20px; background: #ff7675;
+            color: white; border: none; border-radius: 20px; cursor: pointer; font-family: 'Quicksand';
+        }
+
+        /* SCENE 3: ALBUM STACK */
+        .album-stack { position: relative; width: 280px; height: 280px; margin-bottom: 30px; }
+        .photo { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; 
+            border: 8px solid white; border-radius: 4px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: all 0.6s ease-in-out; cursor: pointer;
+        }
+        .mini-card { font-size: 50px; cursor: pointer; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(-15px);} }
+
+        /* SCENE 4: FINAL LETTER */
+        .letter { 
+            background: #fff; padding: 40px 25px; border-radius: 2px; 
+            box-shadow: 5px 15px 30px rgba(0,0,0,0.05);
+            max-width: 350px; width: 80%; border: 1px solid #eee;
+        }
+        h1 { font-family: 'Dancing Script', cursive; color: #d4a017; font-size: 2.5rem; margin: 0; }
+    </style>
+</head>
+<body>
+
+    <canvas id="balloonCanvas"></canvas>
+
+    <div class="scene" id="scene1">
+        <div class="cake" onclick="toScene2()">
+            <span class="flame" id="flame">🔥</span>🎂
+        </div>
+        <h2 style="color: #d4a017;">Thổi nến để nhận quà...</h2>
+    </div>
+
+    <div class="scene" id="scene2">
+        <div class="card-3d" id="birthdayCard" onclick="this.classList.toggle('open')">
+            <div class="card-face card-front">
+                <div style="font-size: 50px;">✉️</div>
+                <p>Click để mở thiệp</p>
+            </div>
+            <div class="card-face card-inside">
+                <h3 style="font-family: 'Dancing Script'; font-size: 24px;">Gửi cậu...</h3>
+                <p>Hôm nay là một ngày đặc biệt! Tớ có một bất ngờ nhỏ dành cho cậu ở bên trong.</p>
+                <button class="btn-open-album" onclick="event.stopPropagation(); toScene3()">Xem ảnh kỷ niệm 📸</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="scene" id="scene3">
+        <div class="album-stack" id="albumContainer">
+            <img src="https://i.ibb.co/8L9znpd9/image1-jpeg.jpg" class="photo" onclick="flip(this)">
+            <img src="https://i.ibb.co/k2GVRLc0/image3-jpeg.jpg" class="photo" onclick="flip(this)" style="transform: rotate(3deg);">
+            <img src="https://i.ibb.co/8Ym8yY9/SwphSKYP.jpg" class="photo" onclick="flip(this)" style="transform: rotate(-3deg);">
+        </div>
+        <p>Chạm vào ảnh để lật...</p>
+        <div class="mini-card" onclick="toScene4()">💌</div>
+    </div>
+
+    <div class="scene" id="scene4">
+        <div class="letter">
+            <h1>Happy Birthday!</h1>
+            <p>"Chúc tuổi mới thật rực rỡ, hạnh phúc và luôn tràn đầy tích cực nhé!"</p>
+            <div style="font-size: 30px; margin-top: 15px;">🎀🎈✨</div>
+        </div>
+    </div>
+
+    <script>
+        // Chuyển sang thiệp
+        function toScene2() {
+            document.getElementById('scene1').style.display = 'none';
+            document.getElementById('scene2').style.display = 'flex';
+        }
+
+        // Chuyển sang Album
+        function toScene3() {
+            document.getElementById('scene2').style.display = 'none';
+            document.getElementById('scene3').style.display = 'flex';
+        }
+
+        // Chuyển sang Lời chúc cuối
+        function toScene4() {
+            document.getElementById('scene3').style.display = 'none';
+            document.getElementById('scene4').style.display = 'flex';
+            document.getElementById('balloonCanvas').style.display = 'block';
+            runBalloons();
+        }
+
+        // Hiệu ứng lật ảnh
+        function flip(img) {
+            img.style.transform = "translateX(150%) rotate(30deg)";
+            img.style.opacity = "0";
+            setTimeout(() => {
+                const container = document.getElementById('albumContainer');
+                container.prepend(img);
+                img.style.transform = "rotate(" + (Math.random() * 10 - 5) + "deg)";
+                img.style.opacity = "1";
+            }, 500);
+        }
+
+        // Cảm biến thổi nến (Microphone)
+        async function initMic() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const audioContext = new AudioContext();
+                const analyzer = audioContext.createAnalyser();
+                const microphone = audioContext.createMediaStreamSource(stream);
+                microphone.connect(analyzer);
+                const dataArray = new Uint8Array(analyzer.frequencyBinCount);
+                function sense() {
+                    if (document.getElementById('scene1').style.display === 'none') return;
+                    analyzer.getByteFrequencyData(dataArray);
+                    let avg = dataArray.reduce((a, b) => a + b) / dataArray.length;
+                    if (avg > 45) toScene2();
+                    else requestAnimationFrame(sense);
+                }
+                sense();
+            } catch (e) {}
+        }
+
+        // Hiệu ứng Bóng bay
+        function runBalloons() {
+            const canvas = document.getElementById('balloonCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            let balloons = [];
+            for(let i=0; i<15; i++) {
+                balloons.push({
+                    x: Math.random() * canvas.width,
+                    y: canvas.height + Math.random()*200,
+                    s: Math.random() * 2 + 1,
+                    c: `hsl(${Math.random()*360}, 70%, 70%)`,
+                    r: Math.random() * 20 + 20
+                });
+            }
+            function draw() {
+                ctx.clearRect(0,0,canvas.width, canvas.height);
+                balloons.forEach(b => {
+                    b.y -= b.s;
+                    ctx.beginPath(); ctx.fillStyle = b.c;
+                    ctx.ellipse(b.x, b.y, b.r*0.8, b.r, 0, 0, Math.PI*2); ctx.fill();
+                    if(b.y < -50) b.y = canvas.height + 50;
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        initMic();
+    </script>
+</body>
+</html>
